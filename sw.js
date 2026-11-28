@@ -10,7 +10,7 @@
    „Neue Version verfügbar"-Banner aus.
 */
 
-const SHELL_CACHE = 'media-shell-v21';
+const SHELL_CACHE = 'media-shell-v22';
 const MEDIA_CACHE = 'media-media-v1';
 
 const CORE = [
@@ -26,6 +26,8 @@ const CORE = [
   './einstieg-handy/index.html',
   './einstieg-ki/',
   './einstieg-ki/index.html',
+  './einstieg-ordnung/',
+  './einstieg-ordnung/index.html',
   './kurse/',
   './kurse/index.html',
   './videos/nachlass/',
