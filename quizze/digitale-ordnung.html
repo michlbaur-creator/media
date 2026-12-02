@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Digital-Quiz – Digitale Ordnung</title>
+<style>
+  /* Farben wie media.mibaso.de */
+  :root{
+    --bg:#F7F3E8; --card:#FFFFFF; --ink:#33302B; --muted:#6A645B;
+    --line:#E3D8C4; --accent:#3E7CB1; --accent-tief:#2A5C86; --accent-soft:#E8F0F7;
+    --wrong:#A8442F; --wrong-soft:#F7E9E4; --shadow:0 2px 10px rgba(0,0,0,.07);
+    --fs:1.14rem; --radius:12px;
+  }
+  @media (min-width:620px){ :root{ --fs:1.25rem; } }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:var(--fs); line-height:1.5;
+    padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  .wrap{max-width:760px; margin:0 auto; padding:26px 14px 30px}
+  body.mit-leiste .wrap{padding-bottom:110px}
+  header{margin-bottom:20px}
+  h1{font-size:1.15em; margin:0; letter-spacing:-.01em; display:inline}
+  .sub{color:var(--muted); font-size:.78em; display:inline; margin-left:6px}
+  button{font:inherit; cursor:pointer}
+  .ghost{
+    background:transparent; color:var(--muted); border:2px solid var(--line);
+    border-radius:999px; padding:5px 12px; font-size:.75em;
+  }
+  .ghost:hover{border-color:var(--accent); color:var(--accent)}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; margin-bottom:14px}
+  .blocks{display:grid; gap:10px}
+  .block{
+    display:flex; align-items:center; gap:14px; width:100%; text-align:left;
+    background:var(--weich,var(--card)); color:var(--ink);
+    border:2px solid var(--farbe,var(--line)); border-left-width:12px;
+    border-radius:var(--radius); padding:14px 16px; box-shadow:var(--shadow);
+  }
+  .block:hover{filter:brightness(.97)}
+  .block .nr{
+    flex:0 0 auto; width:2.1em; height:2.1em; border-radius:50%;
+    background:var(--farbe,var(--accent)); color:#fff; font-weight:700;
+    display:grid; place-items:center;
+  }
+  .block .txt{flex:1; min-width:0}
+  .block b{display:block; font-size:1.02em}
+  .block .txt span{display:block; color:var(--ink); opacity:.75; font-size:.8em; margin-top:2px}
+  .block .los{flex:0 0 auto; color:var(--farbe,var(--accent)); font-weight:700; font-size:1.3em}
+  .bar{height:6px; background:var(--line); border-radius:999px; overflow:hidden; margin-bottom:7px}
+  .bar>i{display:block; height:100%; background:var(--accent); width:0%; transition:width .3s}
+  .meta{display:flex; justify-content:space-between; color:var(--muted); font-size:.75em; margin-bottom:14px}
+  .frage{font-size:1.02em; font-weight:600; margin:0 0 14px; line-height:1.4}
+  .opts{display:grid; gap:7px}
+  .opt{
+    display:flex; gap:10px; align-items:flex-start; width:100%; text-align:left;
+    background:var(--card); color:var(--ink); border:2px solid var(--line);
+    border-radius:var(--radius); padding:9px 12px; line-height:1.35;
+  }
+  .opt:hover:not(:disabled){border-color:var(--accent); background:var(--accent-soft)}
+  .opt:disabled{cursor:default}
+  .key{
+    flex:0 0 auto; width:1.6em; height:1.6em; border-radius:50%; background:var(--line); color:var(--ink);
+    display:grid; place-items:center; font-size:.78em; font-weight:700; margin-top:.1em;
+  }
+  .opt.gewaehlt{border-color:var(--accent); background:var(--accent-soft)}
+  .opt.gewaehlt .key{background:var(--accent); color:#fff}
+  .opt.richtig{border-color:var(--accent); background:var(--accent-soft)}
+  .opt.richtig .key{background:var(--accent); color:#fff}
+  .opt.falsch{border-color:var(--wrong); background:var(--wrong-soft)}
+  .opt.falsch .key{background:var(--wrong); color:#fff}
+  .fb{margin-top:10px; padding:10px 12px; border-radius:var(--radius); background:var(--accent-soft); border-left:5px solid var(--accent)}
+  .fb.nein{background:var(--wrong-soft); border-left-color:var(--wrong)}
+  .fb b{display:block; margin-bottom:2px; font-size:.95em}
+  .fb p{margin:0; font-size:.86em; line-height:1.4}
+  /* Feste Leiste am unteren Bildschirmrand – der Rest scrollt darunter durch */
+  .leiste{
+    position:fixed; left:0; right:0; bottom:0; z-index:20;
+    background:var(--bg); border-top:1px solid var(--line);
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));
+    box-shadow:0 -4px 18px rgba(0,0,0,.10);
+  }
+  .weiter{
+    display:block; max-width:760px; margin:0 auto; width:100%;
+    background:var(--accent); color:#fff; border:none;
+    border-radius:var(--radius); padding:14px; font-size:1em; font-weight:600;
+  }
+  .weiter:hover{filter:brightness(1.08)}
+  .score{font-size:2.2em; font-weight:700; color:var(--accent); margin:4px 0}
+  .zentriert{text-align:center}
+  .row{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:14px}
+  .row button{border-radius:var(--radius); padding:10px 16px; font-size:.85em; border:2px solid var(--line); background:transparent; color:var(--ink)}
+  .row button.prim{background:var(--accent); color:#fff; border-color:var(--accent)}
+  #feuerwerk{position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:50}
+  .jubel{display:block; font-size:1.6em; margin-bottom:2px}
+  footer{text-align:center; color:var(--muted); font-size:.75em; margin-top:16px}
+  .hinweis{color:var(--muted); font-size:.8em; margin-top:8px}
+  [hidden]{display:none!important}
+</style>
+<script src="/assets/zaehler.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Digital-Quiz</h1><span class="sub">Digitale Ordnung – notieren, ordnen, sichern</span>
+  </header>
+
+  <!-- Startbildschirm -->
+  <section id="start">
+    <div class="card">
+      <p style="margin:0 0 6px">Drei Runden – eine für jeden Kursnachmittag: Notieren, Ordnen, Sichern. In jeder Runde steckt eine Fangfrage. Die Fragen kommen jedes Mal in neuer Reihenfolge, und nach jeder Antwort steht die Erklärung darunter.</p>
+    </div>
+    <div class="blocks" id="blockListe"></div>
+  </section>
+
+  <!-- Quiz -->
+  <section id="quiz" hidden>
+    <div class="bar"><i id="fortschritt"></i></div>
+    <div class="meta"><span id="zaehler"></span><span id="punkte"></span></div>
+    <div class="card">
+      <p class="frage" id="frage"></p>
+      <p class="hinweis" id="mehrfachHinweis" style="margin:-8px 0 12px" hidden>Mehrere Antworten sind richtig – alle auswählen, dann unten auf „Prüfen“.</p>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb" hidden><b id="fbTitel"></b><p id="fbText"></p></div>
+    </div>
+    <div class="zentriert"><button class="ghost" id="abbruch" type="button">Zurück zur Übersicht</button></div>
+  </section>
+
+  <!-- Ergebnis -->
+  <section id="ende" hidden>
+    <div class="card zentriert">
+      <span class="jubel" id="jubel" hidden>🎉</span>
+    <div id="ergebnisTitel" style="font-weight:600"></div>
+      <div class="score" id="ergebnisPunkte"></div>
+      <p id="ergebnisText" style="color:var(--muted); font-size:.86em; margin:0"></p>
+      <div class="row">
+        <button class="prim" id="nochmal" type="button">Nochmal üben</button>
+        <button id="zurueck" type="button">Anderes Thema</button>
+      </div>
+    </div>
+  </section>
+
+  <footer><a href="/#quizze" style="color:var(--accent)">← Zurück zu Media Mibaso</a></footer>
+</div>
+
+<div class="leiste" id="leiste" hidden>
+  <button class="weiter" id="weiter" type="button">Weiter</button>
+</div>
+
+<canvas id="feuerwerk" hidden></canvas>
+
+<script>
+const BLOECKE = [
+  {
+    "id": "notieren",
+    "titel": "Tag 1 · Notieren",
+    "unter": "Google Notizen und OneNote – 10 Fragen",
+    "fragen": [
+      {
+        "f": "Fangfrage: Du hast in Google Notizen eine Notiz gelöscht. Wie lange kannst du sie aus dem Papierkorb zurückholen?",
+        "a": [
+          "Sieben Tage",
+          "60 Tage, wie bei Google Fotos",
+          "30 Tage",
+          "Für immer – der Papierkorb leert sich nie von selbst"
+        ],
+        "r": 0,
+        "e": "Nur sieben Tage – danach ist die Notiz endgültig fort. Die 60 Tage gelten bei Google Fotos. Wer etwas nur aus dem Blick haben will, archiviert besser: Das Archiv hält für immer."
+      },
+      {
+        "f": "„Gespeichert ist nicht gefunden.“ Was ist damit gemeint?",
+        "a": [
+          "Was man nicht ordentlich ablegt, findet man später trotzdem nicht wieder",
+          "Gespeicherte Dateien gehen oft verloren",
+          "Man muss alles zweimal speichern",
+          "Das Handy vergisst Gespeichertes nach einer Weile"
+        ],
+        "r": 0,
+        "e": "Darum geht es im ganzen Kurs: Ordnung beginnt nicht beim Speichern, sondern bei einer Struktur, in der man Dinge wiederfindet."
+      },
+      {
+        "f": "In Google Notizen gibt es drei Striche oben links und drei Punkte in der geöffneten Notiz. Was öffnen die drei Striche?",
+        "a": [
+          "Das Hauptmenü der App – Labels, Archiv, Papierkorb, Einstellungen",
+          "Das Menü genau dieser einen Notiz",
+          "Die Tastatur",
+          "Die Suche"
+        ],
+        "r": 0,
+        "e": "Drei Striche = die ganze App. Drei Punkte = nur die geöffnete Notiz, etwa Löschen, Mitbearbeiter oder Labels. Das verwechselt fast jeder."
+      },
+      {
+        "f": "Du hakst auf deiner Einkaufsliste „Milch“ ab. Was passiert?",
+        "a": [
+          "Der Eintrag wird durchgestrichen und rutscht nach unten",
+          "Der Eintrag wird gelöscht",
+          "Die ganze Liste wird archiviert",
+          "Nichts – Haken sind nur Verzierung"
+        ],
+        "r": 0,
+        "e": "So siehst du oben immer nur, was noch fehlt. Ein zweiter Tipp aufs Kästchen holt den Eintrag zurück."
+      },
+      {
+        "f": "Was sind Labels in Google Notizen?",
+        "a": [
+          "Stichwort-Schubladen wie „Rezepte“ oder „Garten“",
+          "Aufkleber zum Ausdrucken",
+          "Erinnerungen mit Uhrzeit",
+          "Farben für die Notizen"
+        ],
+        "r": 0,
+        "e": "Anlegen über die drei Striche → Neues Label erstellen, zuordnen über die drei Punkte → Labels. Ein Tipp aufs Label zeigt alles, was dazugehört – wie beim digitalen Chefkoch."
+      },
+      {
+        "f": "Wie bringst du eine Notiz dazu, sich zu einer bestimmten Zeit von selbst zu melden?",
+        "a": [
+          "Notiz öffnen und oben rechts auf das Glöckchen tippen",
+          "Die Notiz rot einfärben",
+          "Die Notiz anpinnen",
+          "Die Notiz archivieren"
+        ],
+        "r": 0,
+        "e": "Zeitpunkt wählen, speichern – fertig. Eine Notiz mit Erinnerung erkennst du am kleinen Uhr-Symbol mit Datum darunter."
+      },
+      {
+        "f": "Du hast eine Einkaufsliste mit deinem Partner geteilt. Er möchte sie nur bei sich loswerden. Was sollte er tun?",
+        "a": [
+          "Archivieren – dann bleibt sie bei dir stehen",
+          "Löschen – das betrifft nur ihn",
+          "Die App deinstallieren",
+          "Alle Einträge abhaken"
+        ],
+        "r": 0,
+        "e": "Löscht die Person, die die Notiz angelegt hat, ist sie bei allen weg. Archivieren ist der sichere Weg, eine gemeinsame Liste nur bei sich auszublenden."
+      },
+      {
+        "f": "Was gehört NICHT in eine Notiz?",
+        "a": [
+          "Die PIN deiner Bankkarte",
+          "Das WLAN-Passwort für Gäste",
+          "Die Telefonnummer der Arztpraxis",
+          "Das Rezept von der Nachbarin"
+        ],
+        "r": 0,
+        "e": "Notizen sind nicht verschlüsselt, und geteilte Notizen liest jemand mit. PIN, Kontonummern und Bank-Passwörter gehören in den Passwortmanager."
+      },
+      {
+        "f": "Du schreibst am Handy eine Notiz. Wo kannst du sie am Computer sehen?",
+        "a": [
+          "Unter keep.google.com – mit demselben Google-Konto, sofort",
+          "Nirgends, Notizen bleiben auf dem Handy",
+          "Erst nach dem Anschließen per Kabel",
+          "Nur in der E-Mail"
+        ],
+        "r": 0,
+        "e": "Das ist die Synchronisation: Was du am Handy schreibst, steht Sekunden später auch am Computer – und umgekehrt."
+      },
+      {
+        "f": "Was unterscheidet OneNote von Google Notizen?",
+        "a": [
+          "OneNote ist eine Nummer größer: ein Notizbuch mit Registern und Seiten",
+          "OneNote kann keine Listen",
+          "OneNote gibt es nur auf Papier",
+          "Kein Unterschied, es ist dieselbe App"
+        ],
+        "r": 0,
+        "e": "Google Notizen sind lose Zettel, OneNote ist ein ganzes Ringbuch mit Registern. Für den Alltag reichen die Zettel meist – OneNote lohnt sich für größere Sammlungen."
+      }
+    ]
+  },
+  {
+    "id": "ordnen",
+    "titel": "Tag 2 · Ordnen",
+    "unter": "Ausmisten, scannen, ablegen – 10 Fragen",
+    "fragen": [
+      {
+        "f": "Du räumst einen Stapel Papier auf. Auf welche drei Stapel kommt jedes Blatt?",
+        "a": [
+          "Behalten, scannen, weg",
+          "Wichtig, unwichtig, egal",
+          "Alt, neu, mittel",
+          "Bank, Arzt, Rest"
+        ],
+        "r": 0,
+        "e": "Eine Entscheidung pro Blatt. Was im Altpapier landet, musst du nicht scannen, nicht benennen und nie wieder suchen."
+      },
+      {
+        "f": "Fangfrage: Du hast im März 2026 eine Rechnung für eine neue Heizung bekommen. Ab wann darf sie frühestens weg?",
+        "a": [
+          "Anfang 2029",
+          "März 2028",
+          "Sofort nach dem Bezahlen",
+          "Nie – Rechnungen muss man immer aufheben"
+        ],
+        "r": 0,
+        "e": "Handwerkerrechnungen für Haus und Grundstück musst du 2 Jahre aufheben – gezählt ab dem Ende des Jahres, in dem die Rechnung ausgestellt wurde. Ein Scan genügt."
+      },
+      {
+        "f": "Welches Papier solltest du dauerhaft im Original aufheben?",
+        "a": [
+          "Den Fahrzeugbrief",
+          "Den Kassenbon vom Toaster",
+          "Die Bedienungsanleitung",
+          "Einen Werbeprospekt"
+        ],
+        "r": 0,
+        "e": "Urkunden, Ausweise, Zeugnisse, Rentenbescheide, Grundbuchauszüge, Testament und Fahrzeugbrief gehören in den Ordner – am besten im Original, zusätzlich als Scan."
+      },
+      {
+        "f": "Warum solltest du einen Kassenbon gleich nach dem Kauf scannen?",
+        "a": [
+          "Kassenbons auf Thermopapier verblassen",
+          "Der Laden will den Scan sehen",
+          "Sonst gilt die Garantie nicht",
+          "Scans sind billiger als Papier"
+        ],
+        "r": 0,
+        "e": "Wenn nach anderthalb Jahren die Waschmaschine streikt, ist auf dem Bon oft nichts mehr zu lesen. Der Scan bleibt lesbar."
+      },
+      {
+        "f": "Ein Brief mit deinem Namen und deiner Kontonummer soll weg. Wohin damit?",
+        "a": [
+          "In den Aktenvernichter",
+          "In die blaue Papiertonne",
+          "In den Restmüll",
+          "In den Gelben Sack"
+        ],
+        "r": 0,
+        "e": "Alles mit Name, Adresse, Kontonummer oder Gesundheitsdaten wird geschreddert. Werbung ohne Namen darf ins Altpapier."
+      },
+      {
+        "f": "Die Bedienungsanleitung des Fernsehers füllt eine halbe Schublade. Was tun?",
+        "a": [
+          "Weg damit – sie gibt es fast immer als PDF beim Hersteller",
+          "Einscannen, Seite für Seite",
+          "Für immer aufheben",
+          "Abfotografieren und ausdrucken"
+        ],
+        "r": 0,
+        "e": "Gerätename und „Anleitung PDF“ in die Suche tippen – schon ist sie da. Platz schaffen ohne schlechtes Gewissen."
+      },
+      {
+        "f": "Welcher Dateiname sortiert sich in Google Drive von selbst in die richtige Reihenfolge?",
+        "a": [
+          "„2026-11 Rechnung Heizung“",
+          "„Rechnung Heizung November“",
+          "„Scan_0017“",
+          "„Wichtig!!“"
+        ],
+        "r": 0,
+        "e": "Das Datum nach vorne, Jahr zuerst, dann ein klares Wort. So stehen die Scans automatisch in zeitlicher Reihenfolge, und die Suche findet sie auf Anhieb."
+      },
+      {
+        "f": "Warum ist ein Scan mit der Drive-App besser als ein normales Foto vom Brief?",
+        "a": [
+          "Er wird gerade zugeschnitten und als PDF gespeichert – mehrere Seiten in einer Datei",
+          "Er braucht kein Licht",
+          "Er ist automatisch beglaubigt",
+          "Er wird sofort an die Behörde geschickt"
+        ],
+        "r": 0,
+        "e": "Die App erkennt die Ränder, rückt das Blatt gerade und packt alle Seiten in eine einzige PDF. Am besten klappt das auf einem dunklen Tisch."
+      },
+      {
+        "f": "Wie viele Ordner brauchst du in Google Drive für den Anfang?",
+        "a": [
+          "Wenige klare, etwa Bank, Haus, Gesundheit, Versicherungen, Rente, Vorsorge",
+          "Für jeden Brief einen eigenen",
+          "Gar keine – alles in einen Topf",
+          "Mindestens fünfzig"
+        ],
+        "r": 0,
+        "e": "Ordner wie im Schrank: wenige, klar benannt. Alles Übrige findet die Suche."
+      },
+      {
+        "f": "Du suchst in Google Drive nach „Heizung“. Was wird gefunden?",
+        "a": [
+          "Dateinamen – und oft auch Wörter, die im gescannten Brief selbst stehen",
+          "Nur Dateinamen",
+          "Nur Fotos",
+          "Nichts, Drive hat keine Suche"
+        ],
+        "r": 0,
+        "e": "Die Suche liest mit: „Heizung“ findet auch den Brief, den du „2026-11 Post“ genannt hast. Mit den Filtern lässt sich das Ergebnis noch eingrenzen."
+      }
+    ]
+  },
+  {
+    "id": "sichern",
+    "titel": "Tag 3 · Sichern",
+    "unter": "Konto, Sicherung, Nachlass, alte Geräte – 10 Fragen",
+    "fragen": [
+      {
+        "f": "Was bewirkt die „Bestätigung in zwei Schritten“ beim Google-Konto?",
+        "a": [
+          "Bei einer Anmeldung auf einem fremden Gerät fragt Google zusätzlich auf deinem Handy nach",
+          "Du musst dein Passwort zweimal eintippen",
+          "Das Konto wird zweimal gesichert",
+          "Du bekommst zwei Google-Konten"
+        ],
+        "r": 0,
+        "e": "Ohne dein Ja auf dem Handy kommt niemand hinein – auch nicht mit deinem Passwort. Das dauert fünf Minuten und schützt besser als jedes lange Passwort."
+      },
+      {
+        "f": "Was ist der „Notausgang“ für dein Google-Konto, falls du das Passwort vergisst?",
+        "a": [
+          "Eine Telefonnummer und eine zweite E-Mail-Adresse zur Wiederherstellung",
+          "Ein Zettel unter der Tastatur",
+          "Ein Anruf bei Google",
+          "Ein neues Konto anlegen"
+        ],
+        "r": 0,
+        "e": "Beides trägst du unter „Sicherheit“ im Google-Konto ein. Darüber kommst du wieder hinein, ohne dass es jemand anderes kann."
+      },
+      {
+        "f": "Was macht der Sicherheitscheck im Google-Konto?",
+        "a": [
+          "Er zeigt auf einen Blick, wo dein Konto noch Schutz braucht, und gibt Tipps",
+          "Er löscht verdächtige E-Mails",
+          "Er ruft dich regelmäßig an",
+          "Er sperrt das Konto nachts"
+        ],
+        "r": 0,
+        "e": "Angemeldete Geräte, Wiederherstellung, Passwörter – alles auf einer Seite. Ein grüner Haken heißt: hier ist alles in Ordnung."
+      },
+      {
+        "f": "Fangfrage: Wo findest du auf einem Samsung-Handy am zuverlässigsten den Google Passwortmanager?",
+        "a": [
+          "Über die Google-Suche: „Google Passwortmanager“ eintippen und den Treffer antippen",
+          "In den Einstellungen unter „Passwörter“",
+          "Im Play Store",
+          "Gar nicht, Samsung hat keinen"
+        ],
+        "r": 0,
+        "e": "In den Samsung-Einstellungen taucht er oft nicht auf. Über die Google-Suche (passwords.google.com) klappt es immer – vorausgesetzt, das Google-Konto ist angemeldet und eine Displaysperre eingerichtet."
+      },
+      {
+        "f": "Was sichert die „Sicherung durch Google One“ NICHT?",
+        "a": [
+          "Deine Fotos – dafür ist Google Fotos zuständig",
+          "Deine Kontakte",
+          "Deine Apps",
+          "Deine SMS"
+        ],
+        "r": 0,
+        "e": "Google One sichert Apps, Kontakte, Anrufliste, Einstellungen und SMS. Die Fotos sichert die App Google Fotos – dort muss die Sicherung eigens eingeschaltet sein."
+      },
+      {
+        "f": "Was ist die „Kopie zum Anfassen“?",
+        "a": [
+          "Einmal im Jahr die wichtigsten Ordner auf USB-Stick oder Festplatte kopieren und außer Haus lagern",
+          "Alle Fotos ausdrucken",
+          "Eine Kopie des Handys beim Händler",
+          "Eine zweite SIM-Karte"
+        ],
+        "r": 0,
+        "e": "Fällt das Konto einmal aus, ist trotzdem alles da. Am besten lagert die Kopie bei den Kindern oder bei Freunden."
+      },
+      {
+        "f": "Wofür ist der Kontoinaktivitäts-Manager von Google gedacht?",
+        "a": [
+          "Du legst fest, was mit deinem Konto passiert, wenn du es lange nicht mehr nutzt – etwa wer benachrichtigt wird",
+          "Er löscht inaktive Apps",
+          "Er sperrt das Konto nachts",
+          "Er zeigt, wie lange du am Handy warst"
+        ],
+        "r": 0,
+        "e": "Ein Baustein des digitalen Nachlasses: Nach einer selbst gewählten Zeit ohne Anmeldung bekommen Vertrauenspersonen Bescheid und auf Wunsch Zugriff auf ausgewählte Daten."
+      },
+      {
+        "f": "Wozu brauchst du beim digitalen Nachlass eine Vertrauensperson?",
+        "a": [
+          "Damit im Ernstfall jemand weiß, welche Konten es gibt und wo der Notfallordner liegt",
+          "Damit sie jetzt schon deine E-Mails liest",
+          "Damit sie dein Handy für dich bedient",
+          "Gar nicht, das regelt Google allein"
+        ],
+        "r": 0,
+        "e": "Ohne Übersicht stehen Angehörige vor verschlossenen Türen. Der Notfallordner und eine eingeweihte Person machen es ihnen leicht."
+      },
+      {
+        "f": "Du willst dein altes Android-Handy verkaufen. Was ist die richtige Reihenfolge?",
+        "a": [
+          "Sicherung prüfen, Google-Konto entfernen, zurücksetzen, SIM-Karte raus",
+          "Zurücksetzen, dann Google-Konto entfernen",
+          "Nur die SIM-Karte herausnehmen",
+          "Einfach verkaufen – der Käufer löscht schon"
+        ],
+        "r": 0,
+        "e": "Wer zurücksetzt, ohne vorher das Google-Konto zu entfernen, erlebt eine Überraschung: Das Handy fragt beim neuen Besitzer nach deinem Konto und bleibt gesperrt."
+      },
+      {
+        "f": "Du gibst deinen alten Windows-Computer weg. Reicht es, den Papierkorb zu leeren?",
+        "a": [
+          "Nein – gelöschte Dateien sind noch auf der Festplatte, nur unsichtbar",
+          "Ja, dann ist alles weg",
+          "Ja, wenn man danach neu startet",
+          "Nein, man muss den Computer verschrotten"
+        ],
+        "r": 0,
+        "e": "Richtig ist „PC zurücksetzen“ → „Alles entfernen“ mit gründlicher Bereinigung des Laufwerks. Eine defekte Festplatte gibst du zur Vernichtung beim Wertstoffhof oder Fachhandel ab."
+      }
+    ]
+  }
+]
+;
+
+const LOB = [
+  { ab: 8, t: "Fast alles!",            s: "Da fehlt nur ein Krümel. Noch eine Runde, dann sitzt auch der Rest." },
+  { ab: 6, t: "Sauber!",                s: "Mehr als die Hälfte im Kasten – der Rest kommt beim zweiten Durchgang fast von allein." },
+  { ab: 4, t: "Geht doch!",             s: "Die halbe Miete ist drin. Wiederholen ist hier keine Schande, sondern die Methode." },
+  { ab: 0, t: "Ein Anfang ist gemacht.", s: "Kein Grund zur Sorge – auch das Internet wurde nicht an einem Tag verstanden." }
+];
+
+// Sprüche für die volle Punktzahl – einer wird ausgelost
+const JUBEL = [
+  "Zehn von zehn. Die Urkunde kommt per Rauchzeichen.",
+  "Fehlerfrei durch – das Internet verneigt sich.",
+  "Volle Punktzahl. Das riecht ganz nach einem Stück Kuchen zur Feier.",
+  "Keine einzige daneben. Wer hat dir das denn alles beigebracht?",
+  "Alles richtig. Ab jetzt darfst du die Fragen stellen."
+];
+
+const $ = id => document.getElementById(id);
+let block = null, i = 0, richtig = 0, beantwortet = false;
+let reihenfolge = [], folge = [], gewaehlt = [];
+
+// Antwortreihenfolge mischen, damit die richtige Lösung nicht immer oben steht
+function mische(n){
+  const a = [...Array(n).keys()];
+  for (let k = a.length - 1; k > 0; k--){
+    const j = Math.floor(Math.random() * (k + 1));
+    [a[k], a[j]] = [a[j], a[k]];
+  }
+  return a;
+}
+
+// Jede Rubrik bekommt ihre eigene Farbe: [kräftig, zart]
+const RUBRIK_FARBEN = [
+  ["#3E7CB1", "#E8F0F7"],
+  ["#C28A3A", "#F8EEDC"],
+  ["#2C7A6A", "#E2F1ED"],
+  ["#B23B2E", "#F7E6E3"]
+];
+
+// Startbildschirm aufbauen
+BLOECKE.forEach((b, n) => {
+  const btn = document.createElement("button");
+  btn.className = "block";
+  btn.type = "button";
+  const [farbe, weich] = RUBRIK_FARBEN[n % RUBRIK_FARBEN.length];
+  btn.style.setProperty("--farbe", farbe);
+  btn.style.setProperty("--weich", weich);
+  btn.innerHTML = '<span class="nr">' + (n + 1) + '</span><span class="txt"><b>' + b.titel + "</b><span>" + b.unter + '</span></span><span class="los" aria-hidden="true">›</span>';
+  btn.addEventListener("click", () => starte(n));
+  $("blockListe").appendChild(btn);
+});
+
+function leisteZeigen(an){
+  $("leiste").hidden = !an;
+  document.body.classList.toggle("mit-leiste", an);
+}
+
+function zeige(welche){
+  ["start","quiz","ende"].forEach(s => $(s).hidden = (s !== welche));
+  if (welche !== "quiz") leisteZeigen(false);
+  window.scrollTo(0, 0);
+}
+
+function starte(n){
+  block = BLOECKE[n];
+  i = 0; richtig = 0;
+  folge = mische(block.fragen.length);   // Fragenreihenfolge bei jedem Durchgang neu
+  zeige("quiz");
+  frage();
+}
+
+function aktuelleFrage(){ return block.fragen[folge[i]]; }
+
+function frage(){
+  beantwortet = false;
+  gewaehlt = [];
+  const q = aktuelleFrage();
+  const mehrfach = Array.isArray(q.r);
+  $("frage").textContent = q.f;
+  $("mehrfachHinweis").hidden = !mehrfach;
+  $("zaehler").textContent = "Frage " + (i + 1) + " von " + block.fragen.length;
+  $("punkte").textContent = richtig + " richtig";
+  $("fortschritt").style.width = (i / block.fragen.length * 100) + "%";
+  $("fb").hidden = true;
+
+  const opts = $("opts");
+  opts.textContent = "";
+  reihenfolge = mische(q.a.length);
+  reihenfolge.forEach((orig, k) => {
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.type = "button";
+    b.dataset.orig = orig;
+    const key = document.createElement("span");
+    key.className = "key";
+    key.textContent = k + 1;
+    const txt = document.createElement("span");
+    txt.textContent = q.a[orig];
+    b.append(key, txt);
+    b.addEventListener("click", () => mehrfach ? umschalten(orig, b) : antworte([orig]));
+    opts.appendChild(b);
+  });
+
+  if (mehrfach){                       // Leiste dient zuerst als Prüfen-Knopf
+    $("weiter").textContent = "Prüfen";
+    leisteZeigen(true);
+  } else {
+    leisteZeigen(false);
+  }
+}
+
+// Mehrfachauswahl: eine Antwort an- oder abwählen
+function umschalten(orig, knopf){
+  if (beantwortet) return;
+  const pos = gewaehlt.indexOf(orig);
+  if (pos < 0) gewaehlt.push(orig); else gewaehlt.splice(pos, 1);
+  knopf.classList.toggle("gewaehlt", pos < 0);
+}
+
+function antworte(auswahl){
+  if (beantwortet) return;
+  const q = aktuelleFrage();
+  const mehrfach = Array.isArray(q.r);
+  const loesung = mehrfach ? q.r : [q.r];
+  if (mehrfach && auswahl.length === 0) return;   // noch nichts angekreuzt
+  beantwortet = true;
+  const istRichtig = auswahl.length === loesung.length && loesung.every(x => auswahl.includes(x));
+  if (istRichtig) richtig++;
+
+  [...$("opts").children].forEach(b => {
+    b.disabled = true;
+    b.classList.remove("gewaehlt");
+    const nr = Number(b.dataset.orig);
+    if (loesung.includes(nr)) b.classList.add("richtig");
+    else if (auswahl.includes(nr)) b.classList.add("falsch");
+  });
+
+  $("fb").hidden = false;
+  $("fb").classList.toggle("nein", !istRichtig);
+  $("fbTitel").textContent = istRichtig ? "Richtig." : "Nicht ganz.";
+  $("fbText").textContent = q.e;
+  $("punkte").textContent = richtig + " richtig";
+  $("weiter").textContent = (i + 1 < block.fragen.length) ? "Weiter" : "Ergebnis anzeigen";
+  leisteZeigen(true);
+  $("weiter").focus({ preventScroll: true });
+  // Erklärung sanft ins Bild holen, falls sie hinter der Leiste verschwindet
+  try {
+    const kasten = $("fb").getBoundingClientRect();
+    const frei = window.innerHeight - $("leiste").offsetHeight - 10;
+    const fehlt = kasten.bottom - frei;
+    if (fehlt > 0) window.scrollBy({ top: fehlt, behavior: "smooth" });
+  } catch(e){}
+}
+
+function weiter(){
+  if (!beantwortet) return;
+  i++;
+  if (i < block.fragen.length) frage();
+  else ergebnis();
+}
+
+function ergebnis(){
+  const n = block.fragen.length;
+  const lob = LOB.find(l => richtig >= l.ab);
+  const alles = (richtig === n);
+  $("ergebnisTitel").textContent = alles ? "Volltreffer!" : lob.t;
+  $("ergebnisPunkte").textContent = richtig + " von " + n;
+  $("ergebnisText").textContent = alles ? JUBEL[Math.floor(Math.random() * JUBEL.length)] : lob.s;
+  $("jubel").hidden = !alles;
+  $("fortschritt").style.width = "100%";
+  zeige("ende");
+  if (alles) { fanfare(); feuerwerk(); }
+}
+
+/* ---------- Belohnung bei voller Punktzahl ---------- */
+
+// Fanfare, ganz ohne Tondatei: vier Töne und ein Schlussakkord
+function fanfare(){
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    if (ctx.state === "suspended") ctx.resume();
+    const summe = ctx.createGain();
+    summe.gain.value = 0.9;
+    summe.connect(ctx.destination);
+
+    function ton(hz, start, dauer, laut){
+      const t = ctx.currentTime + start;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 2600;
+      const huelle = ctx.createGain();
+      huelle.gain.setValueAtTime(0.0001, t);
+      huelle.gain.exponentialRampToValueAtTime(laut, t + 0.03);
+      huelle.gain.setValueAtTime(laut, t + dauer * 0.6);
+      huelle.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
+      filter.connect(huelle); huelle.connect(summe);
+      [0, 6].forEach(verstimmung => {        // zwei Stimmen = voller Klang
+        const o = ctx.createOscillator();
+        o.type = "sawtooth";
+        o.frequency.value = hz;
+        o.detune.value = verstimmung;
+        o.connect(filter);
+        o.start(t); o.stop(t + dauer + 0.05);
+      });
+    }
+
+    const C5=523.25, E5=659.25, G5=783.99, C6=1046.50;
+    ton(C5, 0.00, 0.16, 0.22);
+    ton(E5, 0.16, 0.16, 0.22);
+    ton(G5, 0.32, 0.16, 0.22);
+    ton(C6, 0.50, 0.75, 0.26);
+    ton(G5, 0.50, 0.75, 0.13);
+    [C5, E5, G5, C6].forEach(h => ton(h, 1.35, 1.10, 0.15));
+
+    setTimeout(() => { try{ ctx.close(); }catch(e){} }, 3200);
+  }catch(e){}
+}
+
+// Feuerwerk: mehrere Raketen, die am Himmel zerplatzen
+function feuerwerk(){
+  const leinwand = $("feuerwerk");
+  if (!leinwand || !leinwand.getContext) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const stift = leinwand.getContext("2d");
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const breite = window.innerWidth, hoehe = window.innerHeight;
+  leinwand.width = breite * dpr; leinwand.height = hoehe * dpr;
+  stift.setTransform(dpr, 0, 0, dpr, 0, 0);
+  leinwand.hidden = false;
+
+  const FARBEN = ["#3E7CB1","#C28A3A","#B23B2E","#2C7A6A","#E8C15A","#7FB3D8"];
+  let funken = [];
+
+  function knall(x, y){
+    const farbe = FARBEN[Math.floor(Math.random() * FARBEN.length)];
+    const anzahl = 46;
+    for (let k = 0; k < anzahl; k++){
+      const winkel = (Math.PI * 2 * k) / anzahl + Math.random() * 0.2;
+      const tempo = 2.2 + Math.random() * 3.0;
+      funken.push({
+        x, y,
+        vx: Math.cos(winkel) * tempo,
+        vy: Math.sin(winkel) * tempo,
+        farbe, leben: 1, gross: 1.6 + Math.random() * 1.8
+      });
+    }
+  }
+
+  // Erste Salve sofort, dann noch ein paar verteilt
+  knall(breite * 0.5, hoehe * 0.32);
+  const zeitpunkte = [350, 700, 1050, 1450, 1800];
+  const uhren = zeitpunkte.map(ms => setTimeout(
+    () => knall(breite * (0.15 + Math.random() * 0.7), hoehe * (0.18 + Math.random() * 0.35)), ms));
+
+  const ende = performance.now() + 3400;
+  function bild(jetzt){
+    stift.clearRect(0, 0, breite, hoehe);
+    funken.forEach(f => {
+      f.x += f.vx; f.y += f.vy;
+      f.vy += 0.055;          // Schwerkraft
+      f.vx *= 0.985; f.vy *= 0.985;
+      f.leben -= 0.011;
+      if (f.leben > 0){
+        stift.globalAlpha = Math.max(f.leben, 0);
+        stift.fillStyle = f.farbe;
+        stift.beginPath();
+        stift.arc(f.x, f.y, f.gross, 0, Math.PI * 2);
+        stift.fill();
+      }
+    });
+    funken = funken.filter(f => f.leben > 0);
+    stift.globalAlpha = 1;
+    if (jetzt < ende || funken.length) requestAnimationFrame(bild);
+    else { stift.clearRect(0, 0, breite, hoehe); leinwand.hidden = true; }
+  }
+  requestAnimationFrame(bild);
+
+  // Beim Verlassen der Ergebnisseite aufräumen
+  ["nochmal","zurueck"].forEach(id => $(id).addEventListener("click", function aufraeumen(){
+    uhren.forEach(clearTimeout);
+    funken = [];
+    stift.clearRect(0, 0, breite, hoehe);
+    leinwand.hidden = true;
+    $(id).removeEventListener("click", aufraeumen);
+  }));
+}
+
+function leisteKnopf(){
+  if (!beantwortet) antworte(gewaehlt); else weiter();
+}
+$("weiter").addEventListener("click", leisteKnopf);
+$("abbruch").addEventListener("click", () => zeige("start"));
+$("zurueck").addEventListener("click", () => zeige("start"));
+$("nochmal").addEventListener("click", () => starte(BLOECKE.indexOf(block)));
+
+// Tastatur: 1–4 antworten, Leertaste/Enter weiter
+document.addEventListener("keydown", e => {
+  if ($("quiz").hidden) return;
+  if (e.key >= "1" && e.key <= "4" && !beantwortet){
+    const b = $("opts").children[Number(e.key) - 1];
+    if (b) { e.preventDefault(); b.click(); }
+  } else if (e.key === " " || e.key === "Enter"){
+    if (document.activeElement === $("weiter")) return;   // der Knopf reagiert selbst
+    if ($("leiste").hidden) return;
+    e.preventDefault(); leisteKnopf();
+  }
+});
+</script>
+</body>
+</html>
