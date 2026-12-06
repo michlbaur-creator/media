@@ -88,11 +88,11 @@
   .cta.klein{margin:0;padding:11px 18px;font-size:17px;flex:1 1 40%;text-align:center}
 
   /* Installations-Sprechblasen */
-  .install-bubble{display:none;text-align:center;margin:18px 0 2px}
-  .bubble-trigger{display:inline-flex;align-items:center;gap:8px;background:var(--terra);color:#FBF7EE;
+  .install-bubble{display:block;text-align:center;margin:18px 0 2px}
+  .bubble-trigger,.install-bubble .mbi-knopf{display:inline-flex;align-items:center;gap:8px;background:var(--terra);color:#FBF7EE;
     border:none;border-radius:999px;padding:9px 16px 9px 14px;font-size:14px;font-family:var(--sans);
     cursor:pointer;box-shadow:0 3px 12px rgba(42,92,134,.18);line-height:1.2}
-  .bubble-trigger:hover{background:var(--terra-tief)}
+  .install-bubble .mbi-knopf:hover,.bubble-trigger:hover{background:var(--terra-tief)}
   .bubble-trigger svg{width:18px;height:18px;flex-shrink:0}
   .bubble-trigger .chevron{transition:transform .2s;font-size:.8rem;margin-left:2px}
   .bubble-trigger[aria-expanded="true"] .chevron{transform:rotate(180deg)}
@@ -227,6 +227,7 @@
     font-family:Georgia,serif;font-size:1.35rem;font-weight:700;cursor:pointer;
     box-shadow:0 4px 14px rgba(42,92,134,.18);z-index:100;display:flex;align-items:center;justify-content:center}
   .tour-help:hover{background:var(--terra);color:var(--creme)}
+  @media (display-mode:standalone){.install-bubble{display:none !important}}
 </style>
 <script src="/assets/zaehler.js" defer></script>
 </head>
@@ -266,41 +267,8 @@
       </div>
     </div>
 
-    <!-- Installations-Sprechblase iPhone -->
-    <div id="install-bubble-ios" class="install-bubble">
-      <button class="bubble-trigger" id="bubble-trigger-ios" aria-expanded="false" aria-controls="bubble-content-ios">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/></svg>
-        <span>Als App aufs iPhone / iPad</span><span class="chevron" aria-hidden="true">▾</span>
-      </button>
-      <div class="bubble-content" id="bubble-content-ios">
-        <h4>So legst du Media Mibaso als App ab</h4>
-        <ol>
-          <li>Im Browser oben rechts auf das <em>Teilen-Symbol</em></li>
-          <li><em>„In Chrome (alternativ Safari) öffnen"</em></li>
-          <li>Dort noch einmal auf das <em>Teilen-Symbol</em> (evtl. vorher <em>„Mehr anzeigen"</em>) → <em>„Zum Home-Bildschirm"</em> → <em>„Hinzufügen"</em></li>
-        </ol>
-        <a class="schliessen" id="bubble-schliessen-ios">Nicht mehr anzeigen</a>
-      </div>
-    </div>
-
-    <!-- Installations-Sprechblase Android -->
-    <div id="install-bubble-android" class="install-bubble">
-      <button class="bubble-trigger" id="bubble-trigger-android" aria-expanded="false" aria-controls="bubble-content-android">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/></svg>
-        <span>Als App auf dein Android-Handy</span><span class="chevron" aria-hidden="true">▾</span>
-      </button>
-      <div class="bubble-content" id="bubble-content-android">
-        <h4>So legst du Media Mibaso als App ab</h4>
-        <p><strong>In Chrome:</strong></p>
-        <ol>
-          <li>Oben rechts auf das <em>Drei-Punkte-Menü</em> (⋮)</li>
-          <li><em>„App installieren"</em> oder <em>„Zum Startbildschirm hinzufügen"</em> antippen</li>
-          <li>Im Dialog auf <em>„Installieren"</em> bzw. <em>„Hinzufügen"</em></li>
-        </ol>
-        <p style="font-size:13px;color:var(--ink-soft)">Tipp: Oft blendet Chrome unten von selbst „Media Mibaso installieren" ein.</p>
-        <a class="schliessen" id="bubble-schliessen-android">Nicht mehr anzeigen</a>
-      </div>
-    </div>
+    <!-- „Als App installieren“: Knopf und Anleitung kommen aus https://mibaso.de/installieren.js -->
+    <div class="install-bubble" data-mibaso-install></div>
   </section>
 
   <section id="vortraege">
@@ -599,33 +567,6 @@ renderVortraege();
 })();
 </script>
 
-<!-- Installations-Sprechblasen: passende Variante je Gerät -->
-<script>
-(function(){
-  var ua=navigator.userAgent||'';
-  var istIOS=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document);
-  var istAndroid=/Android/i.test(ua)&&!istIOS;
-  var installiert=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;
-  var ausgeblendet=false; try{ ausgeblendet=localStorage.getItem('media-install-zu')==='1'; }catch(e){}
-  if(!installiert && !ausgeblendet){
-    var id=istIOS?'install-bubble-ios':istAndroid?'install-bubble-android':null;
-    if(id){ var b=document.getElementById(id); if(b) b.style.display='block'; }
-  }
-  ['ios','android'].forEach(function(plat){
-    var trigger=document.getElementById('bubble-trigger-'+plat);
-    var content=document.getElementById('bubble-content-'+plat);
-    if(trigger&&content){ trigger.addEventListener('click',function(){
-      var offen=content.classList.toggle('open');
-      trigger.setAttribute('aria-expanded',offen?'true':'false');
-    });}
-    var zu=document.getElementById('bubble-schliessen-'+plat);
-    if(zu) zu.addEventListener('click',function(){
-      var bb=document.getElementById('install-bubble-'+plat); if(bb) bb.style.display='none';
-      try{ localStorage.setItem('media-install-zu','1'); }catch(e){}
-    });
-  });
-})();
-</script>
 
 <!-- Neu-hier-Tour -->
 <script>
@@ -640,7 +581,7 @@ renderVortraege();
     { titel:'Materialien',
       text:'Unter „Materialien" gibt es meine Handzettel frei zum Herunterladen – nach Themen sortiert, etwa Smartphone-Tipps, Digitale Ordnung, WhatsApp und KI.' },
     { titel:'Als App speichern',
-      text:'Über das Teilen-Symbol → „Zum Home-Bildschirm" liegt Media wie eine echte App auf deinem Handy.' }
+      text:'Auf „Als App installieren“ tippen – dann liegt Media wie eine echte App auf deinem Handy oder Computer.' }
   ];
   var overlay=document.getElementById('tour-overlay');
   var elZ=document.getElementById('tour-zaehler'), elT=document.getElementById('tour-titel'),
@@ -717,5 +658,6 @@ renderVortraege();
 })();
 </script>
 <script src="/assets/app.js" defer></script>
+<script src="https://mibaso.de/installieren.js" defer data-app="Media Mibaso" data-farbe="#3E7CB1"></script>
 </body>
 </html>
